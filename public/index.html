@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéAlert CH — Restocks Pokémon TCG Suisse</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23ef4444' stroke='%230f172a' stroke-width='3'/%3E%3Cpath d='M2 20a18 18 0 0 0 36 0z' fill='%23fff' stroke='%230f172a' stroke-width='3'/%3E%3Ccircle cx='20' cy='20' r='6' fill='%23fff' stroke='%230f172a' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36">
+            <circle cx="20" cy="20" r="18" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
+            <path d="M 2 20 A 18 18 0 0 0 38 20 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>
+            <line x1="2" y1="20" x2="38" y2="20" stroke="#0f172a" stroke-width="3.5"/>
+            <circle cx="20" cy="20" r="6.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+            <circle cx="20" cy="20" r="2.6" fill="#facc15"/>
+            <!-- Mini Swiss badge -->
+            <rect x="27" y="2" width="11" height="11" rx="2.5" fill="#dc2626" stroke="#0f172a" stroke-width="1.2"/>
+            <rect x="31.3" y="4.3" width="2.4" height="6.4" fill="#ffffff"/>
+            <rect x="29.3" y="6.3" width="6.4" height="2.4" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <h1>PokéAlert <span class="ch-tag">CH</span></h1>
+          <p class="brand-sub">Radar restocks & nouveautés Pokémon TCG (FR) • Suisse</p>
+        </div>
+      </div>
+
+      <div class="topbar-status" id="scannerStatusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <div class="status-text">
+          <span id="statusLabel">Connexion...</span>
+          <span class="status-sub" id="statusSub">Initialisation</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="btnEnablePush" title="Activer les notifications push navigateur">
+          <span class="icon">🔔</span> <span id="pushBtnLabel">Activer Push</span>
+        </button>
+        <button class="btn btn-secondary" id="btnTestAlert" title="Envoyer une alerte test (macOS + Navigateur + Son)">
+          <span class="icon">⚡</span> Tester alerte
+        </button>
+        <button class="btn btn-primary" id="btnScanNow">
+          <span class="icon">↻</span> Scanner maintenant
+        </button>
+      </div>
+    </header>
+
+    <!-- CONNECTION / LAUNCH WARNING BANNER -->
+    <div class="info-banner hidden" id="connectionBanner" style="border-color: rgba(239,68,68,0.65); background: rgba(239,68,68,0.16); color: #fecaca; margin-bottom: 14px;"></div>
+
+    <!-- PROGRESS BAR WHEN SCANNING -->
+    <div class="scan-progress-wrap hidden" id="scanProgressWrap">
+      <div class="scan-progress-bar" id="scanProgressBar" style="width: 0%"></div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">En stock (FR Scellés)</div>
+        <div class="kpi-value" id="kpiInStock">—</div>
+        <div class="kpi-meta" id="kpiInStockMeta">sur — produits FR suivis</div>
+      </div>
+      <div class="kpi-card kpi-gold">
+        <div class="kpi-label">Alertes (24h)</div>
+        <div class="kpi-value" id="kpiEvents24h">—</div>
+        <div class="kpi-meta" id="kpiEventsMeta">0 restocks • 0 nouveautés</div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Magasins Suisses</div>
+        <div class="kpi-value" id="kpiStores">—</div>
+        <div class="kpi-meta" id="kpiStoresMeta">Indépendants & Grandes enseignes</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Catalogue FR total</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-meta" id="kpiTotalMeta">Produits français suivis</div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="feed">
+        🔥 Flux Live & Alertes
+        <span class="badge hidden" id="unreadBadge">0</span>
+      </button>
+      <button class="tab" data-tab="catalog">
+        🃏 Catalogue & Stock
+      </button>
+      <button class="tab" data-tab="calendar">
+        📅 Calendrier FR
+      </button>
+      <button class="tab" data-tab="stores">
+        🏪 Magasins Suisses
+      </button>
+      <button class="tab" data-tab="settings">
+        ⚙️ Suivis & Alertes
+        <span class="badge badge-gold hidden" id="followedBadge">0</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- TAB 1: LIVE FEED -->
+      <section class="tab-panel active" id="panel-feed">
+        <div class="toolbar">
+          <div class="chip-group" id="feedTypeChips">
+            <button class="chip active" data-val="ALL">Tout</button>
+            <button class="chip" data-val="RESTOCK">🔥 Restocks</button>
+            <button class="chip" data-val="NEW_PRODUCT">✨ Nouveautés</button>
+            <button class="chip" data-val="PREORDER">📦 Précommandes</button>
+            <button class="chip" data-val="PRICE_DROP">💸 Baisses de prix</button>
+            <button class="chip" data-val="OUT_OF_STOCK">Ruptures</button>
+          </div>
+          <div class="toolbar-right">
+            <select class="select" id="feedStoreType">
+              <option value="ALL">Tous types de magasins</option>
+              <option value="independant">Magasins indépendants</option>
+              <option value="grande_enseigne">Grandes enseignes</option>
+            </select>
+            <label class="toggle-inline">
+              <input type="checkbox" id="feedSealedOnly" checked />
+              <span>Scellés uniquement</span>
+            </label>
+            <label class="toggle-inline" title="Masque les prix abusifs (ex: ETB > 90 CHF, Bundle > 55 CHF, Display > 250 CHF)">
+              <input type="checkbox" id="feedAntiScalper" checked />
+              <span>🛡️ Anti-scalper</span>
+            </label>
+            <button class="btn btn-ghost btn-sm" id="btnMarkRead">Tout marquer lu</button>
+          </div>
+        </div>
+
+        <div id="feedList" class="feed-list">
+          <div class="empty-state">
+            <div class="empty-icon">📡</div>
+            <h3>Surveillance en cours...</h3>
+            <p>Dès qu'un magasin suisse remet en stock un produit Pokémon ou ajoute une nouveauté, l'alerte apparaîtra ici en temps réel.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CATALOG -->
+      <section class="tab-panel" id="panel-catalog">
+        <div class="filter-bar">
+          <input type="search" class="input search-input" id="catSearch" placeholder="Rechercher : Évolutions Prismatiques, ETB, 151, Display, Poké-Swiss..." />
+          <select class="select" id="catStock">
+            <option value="ALL" selected>📋 Tous (En stock + Ruptures grisées)</option>
+            <option value="in_stock">✅ En stock uniquement</option>
+            <option value="preorder">📦 Précommandes</option>
+            <option value="out_of_stock">❌ Rupture / Indisponible uniquement</option>
+          </select>
+          <select class="select" id="catCategory">
+            <option value="ALL">Toutes catégories</option>
+            <option value="ETB">ETB (Dresseur d'Élite)</option>
+            <option value="Display">Display (36 boosters)</option>
+            <option value="Bundle">Booster Bundle</option>
+            <option value="Coffret">Coffret / UPC</option>
+            <option value="Tin">Pokébox / Mini-Tin</option>
+            <option value="Booster">Booster / Tripack</option>
+            <option value="Deck">Deck</option>
+          </select>
+          <select class="select" id="catSet">
+            <option value="ALL">Toutes les séries</option>
+            <option value="BLOCK_ME_EV">Blocs Méga-Évolutions & Écarlate et Violet</option>
+            <option value="BLOCK_ME">⚡ Tout le bloc Méga-Évolutions (ME)</option>
+            <option value="BLOCK_EV">🔴 Tout le bloc Écarlate et Violet (EV)</option>
+          </select>
+          <select class="select" id="catStoreType">
+            <option value="ALL">Tous magasins</option>
+            <option value="independant">Indépendants</option>
+            <option value="grande_enseigne">Grandes enseignes</option>
+          </select>
+          <select class="select" id="catStore">
+            <option value="ALL">Boutique : Toutes</option>
+          </select>
+          <input type="number" class="input input-price" id="catMaxPrice" placeholder="Max CHF" min="1" step="5" />
+          <select class="select" id="catSort">
+            <option value="set" selected>Tri : Par série (ME & EV)</option>
+            <option value="restocked">Tri : Restock récent</option>
+            <option value="price_asc">Prix croissant (CHF)</option>
+            <option value="price_desc">Prix décroissant (CHF)</option>
+            <option value="newest">Nouveautés</option>
+          </select>
+          <label class="toggle-inline">
+            <input type="checkbox" id="catSealedOnly" checked />
+            <span>Scellés</span>
+          </label>
+          <label class="toggle-inline" title="Masque les prix abusifs (ETB > 90 CHF, Bundle > 55 CHF, Display > 250 CHF)">
+            <input type="checkbox" id="catAntiScalper" checked />
+            <span>🛡️ Anti-scalper (MSRP)</span>
+          </label>
+          <label class="toggle-inline" title="Rassemble les mêmes produits sous un seul nom (ex: Elite Trainer Box = Coffret Dresseur d'Élite)">
+            <input type="checkbox" id="catGrouped" checked />
+            <span>📦 Regrouper</span>
+          </label>
+          <label class="toggle-inline" title="Afficher uniquement les produits que vous suivez">
+            <input type="checkbox" id="catFollowedOnly" />
+            <span>⭐ Mes suivis (<span id="catFollowedCount">0</span>)</span>
+          </label>
+        </div>
+
+        <div class="catalog-meta" id="catalogMeta">0 produits affichés</div>
+        <div id="catalogGrid" class="catalog-grid"></div>
+      </section>
+
+      <!-- TAB 2.5: FRENCH RELEASE CALENDAR -->
+      <section class="tab-panel" id="panel-calendar">
+        <div class="stores-header">
+          <div>
+            <h2>📅 Calendrier officiel des sorties Pokémon TCG (FR)</h2>
+            <p class="muted">Prochaines sorties françaises 2026–2027 et extensions récentes du bloc Méga-Évolution, reliées en direct au stock des boutiques suisses.</p>
+          </div>
+        </div>
+
+        <h3 class="section-heading">🔜 Prochaines sorties & Précommandes FR <span class="count-pill" id="calUpcomingCount">0</span></h3>
+        <div id="calendarUpcoming" class="calendar-grid"></div>
+
+        <h3 class="section-heading">🔥 Sorties récentes — Bloc Méga-Évolution <span class="count-pill" id="calRecentCount">0</span></h3>
+        <div id="calendarRecent" class="calendar-grid"></div>
+      </section>
+
+      <!-- TAB 3: STORES -->
+      <section class="tab-panel" id="panel-stores">
+        <div class="stores-header">
+          <div>
+            <h2>Magasins Suisses surveillés</h2>
+            <p class="muted">Activez/désactivez les boutiques ou ajoutez n'importe quel magasin suisse (Shopify, WooCommerce ou lien direct d'un produit Galaxus/Fnac/Manor).</p>
+          </div>
+          <button class="btn btn-primary" id="btnOpenAddStore">+ Ajouter un magasin / URL</button>
+        </div>
+
+        <h3 class="section-heading">🏪 Magasins Indépendants Suisses <span class="count-pill" id="indepCount">0</span></h3>
+        <div id="storesIndepGrid" class="stores-grid"></div>
+
+        <h3 class="section-heading">🏢 Grandes Enseignes Suisses <span class="count-pill" id="majorCount">0</span></h3>
+        <div class="info-banner">
+          <strong>Note sur les grandes enseignes :</strong> certaines grandes plateformes (ex. Galaxus, Fnac, Manor) utilisent parfois des protections anti-bot (Cloudflare/DataDome). L'application détecte automatiquement ce statut et vous permet aussi d'ajouter une URL produit précise ou d'ouvrir directement la page en 1 clic.
+        </div>
+        <div id="storesMajorGrid" class="stores-grid"></div>
+      </section>
+
+      <!-- TAB 4: WATCHLIST & SETTINGS -->
+      <section class="tab-panel" id="panel-settings">
+        <div class="card" style="margin-bottom: 16px;">
+          <h2>⭐ Mes produits suivis</h2>
+          <p class="muted">Produits suivis individuellement depuis le Catalogue ou le Comparateur. Vous recevez une alerte prioritaire dès qu'un de ces produits revient en stock ou baisse de prix.</p>
+          <div id="followedList" class="followed-list"></div>
+        </div>
+
+        <div class="settings-layout">
+          <!-- Watchlist -->
+          <div class="card">
+            <h2>⭐ Mots-clés prioritaires (Watchlist)</h2>
+            <p class="muted">Les produits correspondant à ces mots-clés reçoivent un badge prioritaire dans les alertes.</p>
+
+            <form id="watchlistForm" class="watchlist-form">
+              <input type="text" class="input" id="wlKeyword" placeholder="Ex: Évolutions Prismatiques, 151, ETB Noctali..." required />
+              <select class="select" id="wlCategory">
+                <option value="ALL">Toute catégorie</option>
+                <option value="ETB">ETB</option>
+                <option value="Display">Display</option>
+                <option value="Bundle">Bundle</option>
+                <option value="Coffret">Coffret</option>
+                <option value="Tin">Pokébox / Tin</option>
+                <option value="Booster">Booster</option>
+              </select>
+              <input type="number" class="input input-price" id="wlMaxPrice" placeholder="Prix max CHF" min="1" step="1" />
+              <button type="submit" class="btn btn-primary">Ajouter</button>
+            </form>
+
+            <div id="watchlistItems" class="watchlist-items"></div>
+          </div>
+
+          <!-- Settings -->
+          <div class="card">
+            <h2>⚙️ Surveillance & Notifications</h2>
+            <form id="settingsForm" class="settings-form">
+              <div class="form-row">
+                <label for="setInterval">Fréquence de scan automatique</label>
+                <select class="select" id="setInterval">
+                  <option value="60">Toutes les 60 secondes (Rapide)</option>
+                  <option value="120">Toutes les 2 minutes</option>
+                  <option value="180">Toutes les 3 minutes (Recommandé)</option>
+                  <option value="300">Toutes les 5 minutes</option>
+                  <option value="600">Toutes les 10 minutes</option>
+                </select>
+              </div>
+
+              <div class="checkbox-grid">
+                <label class="check-row"><input type="checkbox" id="setAutoScan" /> <span>Surveillance automatique en arrière-plan</span></label>
+                <label class="check-row"><input type="checkbox" id="setMacosNotif" /> <span>Notifications bureau natives (macOS / Windows — même navigateur fermé)</span></label>
+                <label class="check-row"><input type="checkbox" id="setBrowserNotif" /> <span>Notifications Push Navigateur</span></label>
+                <label class="check-row"><input type="checkbox" id="setSound" /> <span>Alerte sonore lors d'un restock</span></label>
+                <label class="check-row"><input type="checkbox" id="setSealedOnly" /> <span>Notifier uniquement les produits scellés (exclure cartes à l'unité)</span></label>
+                <label class="check-row"><input type="checkbox" id="setAntiScalper" /> <span>🛡️ Anti-scalper : ignorer les prix abusifs (ETB > 90 CHF, Bundle > 55 CHF, Display > 250 CHF)</span></label>
+              </div>
+
+              <div class="divider"></div>
+              <h3 class="sub-heading">Types d'alertes actives</h3>
+              <div class="checkbox-grid two-col">
+                <label class="check-row"><input type="checkbox" id="setNotifyRestock" /> <span>🔥 Restock (retour en stock)</span></label>
+                <label class="check-row"><input type="checkbox" id="setNotifyNew" /> <span>✨ Nouveau produit ajouté</span></label>
+                <label class="check-row"><input type="checkbox" id="setNotifyPreorder" /> <span>📦 Nouvelle précommande</span></label>
+                <label class="check-row"><input type="checkbox" id="setNotifyPriceDrop" /> <span>💸 Baisse de prix (≥ 5%)</span></label>
+              </div>
+
+              <div class="divider"></div>
+              <h3 class="sub-heading">Canaux mobiles optionnels (Discord / Telegram)</h3>
+              <div class="form-row">
+                <label for="setDiscord">Webhook Discord (optionnel)</label>
+                <input type="url" class="input" id="setDiscord" placeholder="https://discord.com/api/webhooks/..." />
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="setTgToken">Telegram Bot Token (optionnel)</label>
+                  <input type="text" class="input" id="setTgToken" placeholder="123456:ABC-DEF..." />
+                </div>
+                <div class="form-row">
+                  <label for="setTgChat">Telegram Chat ID</label>
+                  <input type="text" class="input" id="setTgChat" placeholder="Ex: 987654321" />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer les paramètres</button>
+                <button type="button" class="btn btn-secondary" id="btnTestChannels">⚡ Enregistrer &amp; Tester Discord / Telegram</button>
+                <span class="save-feedback" id="saveFeedback"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD STORE -->
+  <div class="modal-backdrop hidden" id="addStoreModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Ajouter un magasin suisse ou une URL produit</h3>
+        <button class="btn-close" id="btnCloseModal">&times;</button>
+      </div>
+      <form id="addStoreForm" class="modal-body">
+        <div class="form-row">
+          <label for="newStoreName">Nom du magasin ou du produit *</label>
+          <input type="text" class="input" id="newStoreName" placeholder="Ex: Boutique TCG Genève ou ETB Galaxus" required />
+        </div>
+        <div class="form-row">
+          <label for="newStoreUrl">URL du site *</label>
+          <input type="url" class="input" id="newStoreUrl" placeholder="https://monshop.ch" required />
+        </div>
+        <div class="form-row">
+          <label for="newStoreScanUrl">URL spécifique à scanner (optionnel — collection ou page produit)</label>
+          <input type="url" class="input" id="newStoreScanUrl" placeholder="https://monshop.ch/collections/pokemon" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="newStoreType">Catégorie</label>
+            <select class="select" id="newStoreType">
+              <option value="independant">Magasin indépendant</option>
+              <option value="grande_enseigne">Grande enseigne</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="newStoreCanton">Canton / Région</label>
+            <input type="text" class="input" id="newStoreCanton" placeholder="Ex: Vaud (VD)" value="Suisse" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="newStoreAdapter">Méthode de scan</label>
+            <select class="select" id="newStoreAdapter">
+              <option value="auto">Détection automatique (Recommandé)</option>
+              <option value="shopify">Shopify (/products.json)</option>
+              <option value="woocommerce">WooCommerce API</option>
+              <option value="html">Page Web / JSON-LD</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>&nbsp;</label>
+            <label class="check-row" style="margin-top:8px;">
+              <input type="checkbox" id="newStoreFrench" checked />
+              <span>Boutique francophone (FR par défaut)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Ajouter et scanner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARE PRODUCT ACROSS STORES -->
+  <div class="modal-backdrop hidden" id="compareModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>⚖️ Comparateur de prix inter-magasins (Suisse)</h3>
+          <p class="modal-sub" id="compareSubtitle">Chargement...</p>
+        </div>
+        <button class="btn-close" id="btnCloseCompare">&times;</button>
+      </div>
+      <div class="modal-body compare-body">
+        <div class="compare-target" id="compareTarget"></div>
+        <div class="compare-controls">
+          <div class="compare-stats" id="compareStats"></div>
+          <div class="compare-toggles">
+            <label class="toggle-inline">
+              <input type="checkbox" id="cmpIncludeOos" checked />
+              <span>Afficher ruptures</span>
+            </label>
+          </div>
+        </div>
+        <div class="compare-list" id="compareList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

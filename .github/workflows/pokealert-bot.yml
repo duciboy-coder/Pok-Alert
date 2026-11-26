@@ -1,0 +1,62 @@
+name: PokéAlert CH 24/7 Bot
+
+on:
+  schedule:
+    # Scan automatique toutes les 5 minutes (24h/24, 7j/7)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      send_test_alert:
+        description: 'Envoyer une alerte de test sur Discord'
+        type: boolean
+        required: false
+        default: false
+
+# Empêche deux scans de se chevaucher
+concurrency:
+  group: pokealert-ch-scan
+  cancel-in-progress: false
+
+jobs:
+  scan-swiss-stores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Récupérer le code PokéAlert CH
+        uses: actions/checkout@v4
+
+      - name: Vérifier Ruby, SQLite3 et curl
+        run: |
+          ruby -v
+          curl --version | head -n 1
+          if ! command -v sqlite3 >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3
+          fi
+          sqlite3 --version
+
+      - name: Restaurer l'état précédent des stocks (cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: pokealert-db-${{ github.run_id }}
+          restore-keys: |
+            pokealert-db-
+
+      - name: Scanner les magasins suisses et alerter Discord
+        env:
+          GITHUB_ACTIONS: 'true'
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHLIST_KEYWORDS: ${{ vars.WATCHLIST_KEYWORDS }}
+          TEST_ALERT: ${{ inputs.send_test_alert }}
+        run: |
+          ruby scan_once.rb
+
+      - name: Sauvegarder l'état des stocks pour le prochain scan
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: pokealert-db-${{ github.run_id }}

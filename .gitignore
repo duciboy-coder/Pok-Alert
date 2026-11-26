@@ -1,0 +1,7 @@
+# Ne jamais envoyer la base locale (elle peut contenir ton webhook Discord)
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log
