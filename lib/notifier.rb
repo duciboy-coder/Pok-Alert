@@ -211,12 +211,13 @@ module PokeAlert
       img = event['image_url'].to_s.strip
       embed[:thumbnail] = { url: img } if img.start_with?('http://', 'https://')
 
-      # Concise top-level content so iPhone/Android Discord push notifications display store + product + price on lock screen
-      push_preview = "#{title} — #{event['store_name']} : #{event['product_title']} (#{price_txt})"[0, 1900]
+      # Concise top-level content with @everyone so Discord mobile pushes ping reliably
+      push_preview = "@everyone #{title} — #{event['store_name']} : #{event['product_title']} (#{price_txt})"[0, 1900]
 
       payload = {
         username: 'PokéAlert CH 🇨🇭',
         content: push_preview,
+        allowed_mentions: { parse: ['everyone'] },
         embeds: [embed]
       }
 

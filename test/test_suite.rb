@@ -430,7 +430,7 @@ Dir.mktmpdir do |tmpdir|
     call_api.call('PUT', '/settings', body: { discord_webhook_url: 'https://discord.com/api/webhooks/123/test-token' })
     st_d, sim_d = call_api.call('POST', '/test-notification')
     assert(st_d == 200 && sim_d['channels'] && sim_d['channels']['discord']['ok'] == true, 'POST /api/test-notification confirme la livraison Discord dans channels.discord.ok')
-    assert(captured_discord && captured_discord[:payload][:content].include?('CHF 64.90') && captured_discord[:payload][:embeds].first[:title].include?('Poké-Swiss'), 'Webhook Discord inclut content (aperçu push mobile) + embed complet')
+    assert(captured_discord && captured_discord[:payload][:content].start_with?('@everyone ') && captured_discord[:payload][:content].include?('CHF 64.90') && captured_discord[:payload][:allowed_mentions] == { parse: ['everyone'] } && captured_discord[:payload][:embeds].first[:title].include?('Poké-Swiss'), 'Webhook Discord inclut @everyone + allowed_mentions + aperçu push + embed complet')
 
     # Headless GitHub Actions mode: ENV DISCORD_WEBHOOK_URL overrides DB without saving secret to SQLite
     captured_discord = nil
