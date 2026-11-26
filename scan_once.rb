@@ -21,11 +21,12 @@ puts '======================================================'
 db = PokeAlert::DB.new(db_path)
 db.upsert_stores_batch(PokeAlert::SWISS_STORES)
 
-# Enforce FR-only, sealed-only, anti-scalper defaults without ever writing webhook secrets to SQLite
+# Enforce FR-only and sealed-only defaults without ever writing webhook secrets to SQLite
+# Anti-scalper is disabled by default (set ENV ANTI_SCALPER=true to enable)
 db.update_settings(
   'filter_french_only' => 'true',
   'filter_sealed_only' => 'true',
-  'filter_anti_scalper' => ENV['ANTI_SCALPER'] == 'false' ? 'false' : 'true',
+  'filter_anti_scalper' => ENV['ANTI_SCALPER'] == 'true' ? 'true' : 'false',
   'macos_notifications' => 'false'
 )
 

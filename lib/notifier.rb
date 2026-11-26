@@ -157,7 +157,7 @@ module PokeAlert
       # Filter check (if FR-only, sealed-only, or anti-scalper MSRP enabled, don't spam OS notifications)
       return false if settings['filter_french_only'] == 'true' && event['language'] != 'FR'
       return false if settings['filter_sealed_only'] == 'true' && event['is_sealed'].to_i != 1
-      if settings['filter_anti_scalper'] != 'false' &&
+      if settings['filter_anti_scalper'] == 'true' &&
          Classifier.abusive_price?(category: event['category'], price_chf: event['price_chf'], title: event['product_title'])
         return false
       end

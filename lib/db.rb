@@ -169,7 +169,7 @@ module PokeAlert
         'sound_enabled' => 'true',
         'filter_french_only' => 'true',
         'filter_sealed_only' => 'true',
-        'filter_anti_scalper' => 'true',
+        'filter_anti_scalper' => 'false',
         'notify_new_product' => 'true',
         'notify_restock' => 'true',
         'notify_preorder' => 'true',

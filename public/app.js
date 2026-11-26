@@ -580,7 +580,7 @@
     $('setBrowserNotif').checked = s.browser_notifications === 'true';
     $('setSound').checked = s.sound_enabled === 'true';
     $('setSealedOnly').checked = s.filter_sealed_only === 'true';
-    $('setAntiScalper').checked = s.filter_anti_scalper !== 'false';
+    $('setAntiScalper').checked = s.filter_anti_scalper === 'true';
     $('setNotifyRestock').checked = s.notify_restock === 'true';
     $('setNotifyNew').checked = s.notify_new_product === 'true';
     $('setNotifyPreorder').checked = s.notify_preorder === 'true';
